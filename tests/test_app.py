@@ -21,27 +21,41 @@ def reset_activities():
 
 
 def test_root_redirects_to_static_index(client):
+    # Arrange
+    expected_location = "/static/index.html"
+
+    # Act
     response = client.get("/", follow_redirects=False)
 
+    # Assert
     assert response.status_code == 307
-    assert response.headers["location"] == "/static/index.html"
+    assert response.headers["location"] == expected_location
 
 
 def test_get_activities_returns_all_activities(client):
+    # Arrange
+    expected_activities = deepcopy(activities)
+
+    # Act
     response = client.get("/activities")
 
+    # Assert
     assert response.status_code == 200
-    assert response.json() == activities
+    assert response.json() == expected_activities
 
 
 def test_signup_for_activity_adds_participant(client):
+    # Arrange
     email = "new.student@mergington.edu"
+    path = "/activities/Chess%20Club/signup"
 
+    # Act
     response = client.post(
-        "/activities/Chess%20Club/signup",
+        path,
         params={"email": email},
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {
         "message": f"Signed up {email} for Chess Club"
@@ -50,13 +64,17 @@ def test_signup_for_activity_adds_participant(client):
 
 
 def test_signup_for_activity_rejects_duplicate_participant(client):
+    # Arrange
     email = "michael@mergington.edu"
+    path = "/activities/Chess%20Club/signup"
 
+    # Act
     response = client.post(
-        "/activities/Chess%20Club/signup",
+        path,
         params={"email": email},
     )
 
+    # Assert
     assert response.status_code == 400
     assert response.json() == {"detail": "Student already signed up"}
 
@@ -69,24 +87,33 @@ def test_signup_for_activity_rejects_duplicate_participant(client):
     ],
 )
 def test_unknown_activity_returns_not_found(client, method, path):
+    # Arrange
+    email = "student@mergington.edu"
+
+    # Act
     response = client.request(
         method,
         path,
-        params={"email": "student@mergington.edu"},
+        params={"email": email},
     )
 
+    # Assert
     assert response.status_code == 404
     assert response.json() == {"detail": "Activity not found"}
 
 
 def test_unregister_from_activity_removes_participant(client):
+    # Arrange
     email = "michael@mergington.edu"
+    path = "/activities/Chess%20Club/unregister"
 
+    # Act
     response = client.delete(
-        "/activities/Chess%20Club/unregister",
+        path,
         params={"email": email},
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {
         "message": f"Unregistered {email} from Chess Club"
@@ -95,12 +122,16 @@ def test_unregister_from_activity_removes_participant(client):
 
 
 def test_unregister_from_activity_rejects_missing_participant(client):
+    # Arrange
     email = "missing@mergington.edu"
+    path = "/activities/Chess%20Club/unregister"
 
+    # Act
     response = client.delete(
-        "/activities/Chess%20Club/unregister",
+        path,
         params={"email": email},
     )
 
+    # Assert
     assert response.status_code == 404
     assert response.json() == {"detail": "Participant not found"}
